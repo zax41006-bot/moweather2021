@@ -425,9 +425,46 @@
                     </div>
 
                     <div class="relative w-full flex flex-col items-center flex-1 p-2">
+
+                        <!-- 雷達圖像（讀取最近 2 小時文檔 doc_2h.json） -->
+                        <div v-if="selectedModel === 'radar'" class="w-full flex flex-col items-center">
+                            <div class="w-full flex justify-center mb-3 text-xs text-gray-500" v-if="currentRadarRecord">
+                                <span>雷達時次：{{ currentRadarRecord.time_label }}（最近 2 小時）</span>
+                            </div>
+
+                            <img v-if="currentRadarImage"
+                                 :src="currentRadarImage"
+                                 alt="雷達圖像"
+                                 class="max-w-full h-auto object-contain rounded-lg drop-shadow-md transition-opacity duration-300 mb-6 cursor-pointer"
+                                 :class="{'opacity-50': modelLoading}"
+                                 style="max-height: 600px;"
+                                 @load="onRadarLoad"
+                                 @error="onRadarError"
+                                 @click="openImageInNewTab($event)"
+                                 title="點擊查看大圖">
+
+                            <div v-else class="flex items-center text-gray-500 py-10">
+                                目前暫無最近 2 小時的雷達圖像數據。
+                            </div>
+
+                            <!-- 下方圓形控制按鈕 -->
+                            <div class="flex items-center justify-center gap-8 mb-4">
+                                <button type="button" @click="prevRadarSlot" class="w-12 h-12 rounded-full border-2 border-[#1f2937] flex items-center justify-center text-[#1f2937] hover:bg-gray-100 transition-all focus:outline-none" title="上一時次">
+                                    <i class="fa-solid fa-arrow-left text-lg"></i>
+                                </button>
+
+                                <button type="button" @click="toggleRadarPlay" class="w-12 h-12 rounded-full border-2 border-[#1f2937] flex items-center justify-center text-[#1f2937] hover:bg-gray-100 transition-all focus:outline-none" :title="isPlayingRadar ? '暫停播放' : '自動播放'">
+                                    <i :class="isPlayingRadar ? 'fa-solid fa-pause' : 'fa-solid fa-play'" class="text-lg" :style="isPlayingRadar ? '' : 'margin-left: 3px;'"></i>
+                                </button>
+
+                                <button type="button" @click="nextRadarSlot" class="w-12 h-12 rounded-full border-2 border-[#1f2937] flex items-center justify-center text-[#1f2937] hover:bg-gray-100 transition-all focus:outline-none" title="下一時次">
+                                    <i class="fa-solid fa-arrow-right text-lg"></i>
+                                </button>
+                            </div>
+                        </div>
                         
                         <!-- 48 小時預報圖 -->
-                        <div v-if="selectedModel === 'precip_48h'" class="w-full flex flex-col items-center">
+                        <div v-else-if="selectedModel === 'precip_48h'" class="w-full flex flex-col items-center">
                             
                             <!-- 氣象要素下拉選單 -->
                             <div class="w-full flex justify-center mb-5">
@@ -464,7 +501,7 @@
                             </div>
                         </div>
 
-                        <!-- 向日葵9號華南衛星雲圖 (himawari9_sc_{PRODUCT}_{YYYYMMDD}_{HHMM}.png) -->
+                        <!-- 衛星圖像 (himawari9_sc_{PRODUCT}_{YYYYMMDD}_{HHMM}.png) -->
                         <div v-else-if="selectedModel === 'satellite'" class="w-full flex flex-col items-center">
                             <!-- 要素切換列（左側：真實色 / 右側：紅外線） -->
                             <div class="w-full flex justify-center mb-4">
@@ -485,7 +522,7 @@
                             </div>
 
                             <img :src="currentHimawariImage"
-                                 alt="衛星雲圖"
+                                 alt="衛星圖像"
                                  class="max-w-full h-auto object-contain rounded-lg drop-shadow-md transition-opacity duration-300 mb-6 cursor-pointer"
                                  :class="{'opacity-50': modelLoading}"
                                  style="max-height: 600px;"
@@ -522,7 +559,7 @@
                         </div>
 
                         <!-- 其他模式 (iframe) -->
-                        <iframe v-else-if="selectedModel !== 'mmc-tc' && selectedModel !== 'precip_48h' && selectedModel !== 'satellite'"
+                        <iframe v-else-if="selectedModel !== 'mmc-tc' && selectedModel !== 'precip_48h' && selectedModel !== 'satellite' && selectedModel !== 'radar'"
                             :src="currentModelUrl"
                             width="100%"
                             height="600"
@@ -581,10 +618,12 @@
 
     const IMG_BASE = "https://raw.githubusercontent.com/macao2021928moweather-debug/mmc-r-weather/gh-pages/static/images/";
     const HIMAWARI_BASE = "https://zax41006-bot.github.io/MMC-weather/himawari9_sc/";
+    const RADAR_BASE = "https://zax41006-bot.github.io/MMC-weather/radar_data/";
+    const RADAR_DOC_URL = `${RADAR_BASE}doc_2h.json`;
 
     const MODEL_OPTIONS = [
-        { value: 'satellite', label: 'Himawari-9 華南衛星雲圖', url: '', frameTitle: 'Himawari-9 華南衛星雲圖' },
-        { value: 'mmc-gis', label: 'MMC-GIS 天氣雷達/衛星雲圖', url: 'https://zax41006-bot.github.io/MMC-GIS/', frameTitle: 'MMC-GIS 天氣雷達及衛星雲圖' },
+        { value: 'radar', label: '雷達圖像', url: '', frameTitle: '雷達圖像' },
+        { value: 'satellite', label: '衛星圖像', url: '', frameTitle: '衛星圖像' },
         { value: 'precip_48h', label: '天氣預報圖', url: '', frameTitle: '天氣預報圖' },
         { value: 'mmc-tc', label: '🌀 熱帶氣旋路徑預報圖', url: '', frameTitle: '熱帶氣旋路徑預報圖' }
     ];
@@ -594,7 +633,13 @@
             return {
                 navItems: NAV_ITEMS,
                 modelOptions: MODEL_OPTIONS,
-                tcOptions: [], selectedTC: '', selectedModel: 'satellite',
+                tcOptions: [], selectedTC: '', selectedModel: 'radar',
+
+                radarRecords: [],
+                radarSlotIndex: 0,
+                radarCacheBuster: Date.now(),
+                isPlayingRadar: false,
+                radarPlayTimer: null,
                 
                 selectedPrecipHour: '06',
                 selectedPrecipType: 'precip', 
@@ -664,6 +709,19 @@
             },
             currentModelUrl() { return this.currentModel.url; },
             currentModelTitle() { return this.currentModel.frameTitle; },
+
+            currentRadarRecord() {
+                if (!this.radarRecords.length) return null;
+                const safeIdx = Math.max(0, Math.min(this.radarSlotIndex, this.radarRecords.length - 1));
+                return this.radarRecords[safeIdx];
+            },
+            currentRadarImage() {
+                const rec = this.currentRadarRecord;
+                if (!rec) return '';
+                const relPath = rec.url || `day/${rec.file}`;
+                const cleanPath = relPath.startsWith('radar_data/') ? relPath.slice('radar_data/'.length) : relPath;
+                return `${RADAR_BASE}${cleanPath}?v=${this.radarCacheBuster}`;
+            },
 
             currentHimawariSlot() {
                 if (!this.himawariSlots.length) {
@@ -772,10 +830,15 @@
                 if (val !== 'satellite' && this.isPlayingHimawari) {
                     this.stopHimawariPlay();
                 }
+                if (val !== 'radar' && this.isPlayingRadar) {
+                    this.stopRadarPlay();
+                }
                 if (val === 'satellite') {
                     this.himawariFallbackAttempt = 0;
                     this.himawariCacheBuster = Date.now();
                     this.discoverHimawariSlots();
+                } else if (val === 'radar') {
+                    this.loadRadar2hDoc();
                 }
                 this.modelLoading = true;
                 clearTimeout(this.modelLoadTimer);
@@ -820,6 +883,8 @@
 
             if (this.selectedModel === 'satellite') {
                 this.discoverHimawariSlots();
+            } else if (this.selectedModel === 'radar') {
+                this.loadRadar2hDoc();
             }
 
             this.loadTCOptions();
@@ -836,9 +901,76 @@
             if (this.chart) this.chart.destroy();
             if (this.playTimer) clearInterval(this.playTimer);
             this.stopHimawariPlay();
+            this.stopRadarPlay();
         },
 
         methods: {
+            async loadRadar2hDoc() {
+                this.modelLoading = true;
+                this.radarCacheBuster = Date.now();
+                try {
+                    const res = await fetch(`${RADAR_DOC_URL}?t=${Date.now()}`, { cache: 'no-store' });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const doc = await res.json();
+                    const twoHoursAgoSec = Math.floor(Date.now() / 1000) - 2 * 3600;
+                    const list = Array.isArray(doc.records)
+                        ? doc.records.filter(r => !r.timestamp || r.timestamp >= twoHoursAgoSec)
+                        : [];
+                    list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+                    this.radarRecords = list;
+                    this.radarSlotIndex = list.length > 0 ? list.length - 1 : 0;
+                    if (!list.length) {
+                        this.modelLoading = false;
+                    }
+                } catch (e) {
+                    console.error('載入 2 小時雷達文檔失敗:', e);
+                    this.radarRecords = [];
+                    this.radarSlotIndex = 0;
+                    this.modelLoading = false;
+                }
+            },
+
+            onRadarLoad() {
+                clearTimeout(this.modelLoadTimer);
+                this.modelLoading = false;
+            },
+
+            onRadarError() {
+                clearTimeout(this.modelLoadTimer);
+                this.modelLoading = false;
+            },
+
+            prevRadarSlot() {
+                if (!this.radarRecords.length) return;
+                this.modelLoading = true;
+                this.radarSlotIndex = this.radarSlotIndex > 0 ? this.radarSlotIndex - 1 : this.radarRecords.length - 1;
+            },
+
+            nextRadarSlot() {
+                if (!this.radarRecords.length) return;
+                this.modelLoading = true;
+                this.radarSlotIndex = this.radarSlotIndex < this.radarRecords.length - 1 ? this.radarSlotIndex + 1 : 0;
+            },
+
+            stopRadarPlay() {
+                this.isPlayingRadar = false;
+                if (this.radarPlayTimer) {
+                    clearInterval(this.radarPlayTimer);
+                    this.radarPlayTimer = null;
+                }
+            },
+
+            toggleRadarPlay() {
+                this.isPlayingRadar = !this.isPlayingRadar;
+                if (this.isPlayingRadar) {
+                    this.radarPlayTimer = setInterval(() => {
+                        this.nextRadarSlot();
+                    }, 1200);
+                } else {
+                    this.stopRadarPlay();
+                }
+            },
+
             buildHimawariSlotFromOffset(slotOffset) {
                 const now = new Date();
                 const flooredMin = Math.floor(now.getMinutes() / 30) * 30;
