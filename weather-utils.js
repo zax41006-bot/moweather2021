@@ -23,13 +23,17 @@ const WEATHER_ICON_RULES = [
     { regex: /短暫時間天晴|部分時間天晴|間中天晴|短暫天晴|天晴，部分時間多雲/, icon: "Sun_cloud.png" },
     { regex: /天晴/, icon: "Sun.png" },
     { regex: /大致多雲|多雲/, icon: "cloud1.png" },
-    { regex: /密雲|陰/, icon: "cloud2.png" }
+    { regex: /密雲|陰/, icon: "cloud2.png" },
 ];
 
 function getWeatherIcon(text) {
     if (!text) return 'cloud1.png';
+
+    // 排除「可能有雷暴」這類描述，避免被 /雷暴/ 搶先匹配成 rain2.png
+    const normalizedText = text.replace(/(?:可能(?:有|會|會有)|局部地區有|部分地區有)雷暴/g, '');
+
     for (const rule of WEATHER_ICON_RULES) {
-        if (rule.regex.test(text)) {
+        if (rule.regex.test(normalizedText)) {
             return rule.icon;
         }
     }
