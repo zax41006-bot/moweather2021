@@ -573,6 +573,28 @@
             </div>
         </section>
 
+        <!-- 🌟 社交媒體區塊（Facebook） -->
+        <section id="social-media-section" class="mb-8" aria-labelledby="social-media-heading">
+            <h2 id="social-media-heading" class="text-xl font-bold mb-4 text-black">社交媒體</h2>
+            <div class="weather-card p-4 flex flex-col">
+                <h3 class="block-title">Facebook 專頁</h3>
+                <div class="w-full rounded-lg overflow-hidden bg-gray-50 flex justify-center">
+                    <iframe
+                        src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fmmc20210928%2F&tabs=timeline&width=500&height=540&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true"
+                        width="500"
+                        height="540"
+                        style="border:none;overflow:hidden;width:100%;max-width:500px;"
+                        scrolling="no"
+                        frameborder="0"
+                        allowfullscreen="true"
+                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                        loading="lazy"
+                        title="澳門氣象中心 Facebook">
+                    </iframe>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <footer class="bg-white py-6 mt-8">
@@ -674,7 +696,7 @@
                 warningsText: '',
                 specialTipsText: '',
                 warningIcons: [],
-                hiddenImages: {}, // 🌟 用來記錄載入失敗的圖片，以便隱藏它們
+                hiddenImages: {},
 
                 chartMode: 'temp',
                 mobileOpen: false,
